@@ -42,11 +42,11 @@ export default function ResumeForm() {
   // Folder selection removed per request to revert bulk import in the form
 
   const printRef = useRef<HTMLDivElement>(null);
-  const handlePrint = useReactToPrint({ content: () => printRef.current });
+  const handlePrint = useReactToPrint({ content: () => printRef.current, documentTitle: ' ' });
 
   // Markdown print support
   const mdPrintRef = useRef<HTMLDivElement>(null);
-  const handleMdPrint = useReactToPrint({ content: () => mdPrintRef.current, documentTitle: "tailored-resume" });
+  const handleMdPrint = useReactToPrint({ content: () => mdPrintRef.current, documentTitle: ' ' });
   // Bulk import functionality moved out of ResumeForm
 
   // Upload handlers are moved into subcomponents JDInput and ResumeSourceInput
@@ -240,7 +240,59 @@ const prompt = `\nYou are a senior resume strategist and elite prompt engineer w
     try {
       const profileContext = profileData ? `\nPersonal Profile (for reference):\nName: ${profileData.personalProfile.name}\nTitle: ${profileData.personalProfile.title}\nSkills: ${profileData.learningProfile.expertiseAreas.join(', ')}\nExperience: ${profileData.workExperience.map(w => `${w.role} @ ${w.company}`).join(' | ')}\nProjects: ${profileData.projects.map(p => p.name).join(', ')}\n` : '';
 
-      const prompt = `Prompt for tailor resume:\nYour objective is to generate a professional, 1-page, compelling resume tailored to the provided job description, maximizing interview chances by integrating best practices in content quality, keyword optimization, measurable achievements, and proper formatting.\n\nIf a tool, framework or skill doesn't match the ones mentioned in the Job description but a similar skill is mentioned, replace the tool/skill/framework with that keyword to match the JD. For example, if Tableau is mentioned but the requirement asks for PowerBI, replace it with PowerBI. Be ethical, don't replace if it is not logical.\n\nGuidelines to Follow:\n\nKeyword and Skill Optimization:\n- Analyze the job description and identify relevant keywords (hard and soft skills).\n- Match at least 80% of the job description’s keywords to align with applicant tracking systems (ATS).\n- Prioritize industry-relevant hard skills and soft skills in dedicated sections and throughout bullet points.\n\nIncorporate Measurable Metrics:\n- Quantify achievements using the XYZ formula: Accomplished X, measured by Y, by doing Z.\n- Include at least five measurable results that clearly demonstrate impact.\n- Avoid vague statements; use metrics to highlight value and effectiveness.\n\nResume Length and Structure:\n- Keep the resume between 400-500 words for optimal readability and engagement.\n- Maintain a clean, organized structure with clear headings and bullet points.\n- Exceptions for roles requiring longer resumes (e.g., academia, federal jobs, C-suite) should be appropriately handled.\n\nContent Quality and Language:\n- Eliminate buzzwords, clichés, and pronouns (e.g., “I,” “me,” “my”).\n- Use action-oriented, impactful language to emphasize accomplishments over duties.\n- Replace generic phrases with specific examples that showcase expertise and success.\n- Focus on selling professional experience, skills, and results, not merely summarizing past roles.\n\nAdditional Instructions:\n- Customize each section (Professional Summary, Experience, Skills, Education) to reflect relevance to the job.\n- Ensure consistent formatting, professional fonts, and appropriate use of whitespace.\n- Use concise bullet points, each starting with a strong action verb.\n\nGenerate the resume in markdown format to be further written to a PDF file. Return only the resume content and nothing else.\n\nJob Description:\n${jdText}\n\nReference Profile (optional):\n${profileContext}\n\nOptional current resume text:\n${resumeText || '(none provided)'}\n`;
+      const prompt = `You are an elite resume writer. Generate a professional one-page resume in pure Markdown (no code fences) using a strict ATS-friendly, reverse-chronological template. Tailor to the Job Description (JD) with keyword optimization, measurable outcomes, and clean formatting. Return ONLY the resume content.
+
+Hard constraints:
+- Reverse-chronological order for Work Experience (most recent first)
+- 400–500 words total
+- Plain Markdown only: headings and bullet lists; NO tables, images, columns, or HTML
+- Avoid pronouns (I, me, my) and buzzwords/cliches
+- At least 5 quantified bullets across the resume
+- Match ~80% of JD keywords ethically (swap close equivalents only when logical)
+
+Section skeleton (use these exact headings):
+
+# Full Name | Title
+
+- Email | Phone | Location | LinkedIn | Portfolio/GitHub (only those available)
+
+## Professional Summary
+- 2–4 sentences tailored to the JD, highlighting core skills and proof points
+
+## Work Experience
+- Job Title | Company | Location | Start – End (or Present)
+  - Impact bullet with metric using XYZ: Accomplished X, measured by Y, by doing Z
+  - Impact bullet with metric
+  - Responsibilities/accomplishments with relevant JD keywords
+  - Tools/technologies used (match JD terminology ethically)
+- Job Title | Company | Location | Start – End
+  - 2–4 bullets as above
+
+## Education
+- Degree, Institution | Year
+  - Notable detail (GPA, coursework, honors) when relevant
+
+## Skills
+- Hard Skills: keyword-aligned tools/technologies
+- Soft Skills: concise, role-relevant
+
+## Certifications (optional)
+- Name — Issuer | Year (include only if relevant)
+
+Rules:
+- Integrate JD keywords naturally across Summary, Experience, and Skills
+- Replace tools/skills with close JD equivalents when reasonable (e.g., Tableau → Power BI if skill is transferable)
+- Keep language specific, concise, and action-oriented; emphasize accomplishments over duties
+
+Job Description:
+${jdText}
+
+Reference Profile (optional):
+${profileContext}
+
+Optional current resume text:
+${resumeText || '(none provided)'}
+`;
 
       const resp = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
